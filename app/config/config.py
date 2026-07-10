@@ -3,6 +3,21 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+
+def env_int(name: str, default: int) -> int:
+    try:
+        return int(os.getenv(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+
+
+def env_float(name: str, default: float) -> float:
+    try:
+        return float(os.getenv(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+
+
 class Settings:
     DATABASE_URL: str = os.getenv(
         "DATABASE_URL"
@@ -23,5 +38,15 @@ class Settings:
         "true",
         "yes",
     }
+    WHATSAPP_CHAT_QUEUE_MAX_SIZE: int = env_int("WHATSAPP_CHAT_QUEUE_MAX_SIZE", 10)
+    WHATSAPP_CHAT_RATE_LIMIT_MESSAGES: int = env_int("WHATSAPP_CHAT_RATE_LIMIT_MESSAGES", 6)
+    WHATSAPP_CHAT_RATE_LIMIT_WINDOW_SECONDS: float = env_float(
+        "WHATSAPP_CHAT_RATE_LIMIT_WINDOW_SECONDS",
+        60.0,
+    )
+    WHATSAPP_CHAT_MIN_SECONDS_BETWEEN_MESSAGES: float = env_float(
+        "WHATSAPP_CHAT_MIN_SECONDS_BETWEEN_MESSAGES",
+        2.0,
+    )
 
 settings = Settings()

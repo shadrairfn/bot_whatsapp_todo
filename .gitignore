@@ -6,4 +6,7 @@ __pycache__/
 .env
 venv/
 sessions/
-test_mul
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
