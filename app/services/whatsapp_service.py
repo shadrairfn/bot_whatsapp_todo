@@ -5,6 +5,7 @@ from neonize.utils.jid import build_jid
 
 from app.services.whatsapp_common import clean_whatsapp_identifier
 from app.services.whatsapp_events import bind_events, request_pairing_code, start_client_connect
+from app.services.whatsapp_history import build_device_props, history_sync_status
 from app.services.whatsapp_messages import chat_queue_status
 from app.services.whatsapp_state import (
     active_pairing_codes,
@@ -26,6 +27,7 @@ from app.services.whatsapp_store import prepare_whatsapp_store, public_store_inf
 
 def session_status(user_id: str | None = None) -> dict:
     stale_connected_sessions = prune_stale_connected_sessions()
+    history_sync = history_sync_status()
     if user_id:
         session_id = clean_whatsapp_identifier(user_id)
         active = session_id in sessions
@@ -47,6 +49,7 @@ def session_status(user_id: str | None = None) -> dict:
             "started_at": session_started_at.get(session_id),
             "processed_count": len(processed_message_ids.get(session_id, set())),
             "chat_queue": chat_queue_status(session_id),
+            "history_sync": history_sync,
             "state": state,
             "stale_connected": session_id in stale_connected_sessions,
         }
@@ -61,6 +64,7 @@ def session_status(user_id: str | None = None) -> dict:
             session_id: chat_queue_status(session_id)
             for session_id in sorted(set(message_queues) | queue_processing_users)
         },
+        "history_sync": history_sync,
         "stale_connected_sessions": stale_connected_sessions,
     }
 
@@ -82,6 +86,7 @@ async def start_session(user_id: str, phone_number: str = None, reset_store: boo
                     "message": "Session already authenticated",
                     "session_user_id": whatsapp_session_id,
                     "connected": True,
+                    "history_sync": history_sync_status(),
                     **store_info,
                 }
 
@@ -93,6 +98,7 @@ async def start_session(user_id: str, phone_number: str = None, reset_store: boo
                         "pairing_code": code,
                         "session_user_id": whatsapp_session_id,
                         "connected": False,
+                        "history_sync": history_sync_status(),
                         **store_info,
                     }
                 except Exception as e:
@@ -107,6 +113,7 @@ async def start_session(user_id: str, phone_number: str = None, reset_store: boo
                 "message": f"Session startup already active for {whatsapp_session_id}",
                 "session_user_id": whatsapp_session_id,
                 "connected": False,
+                "history_sync": history_sync_status(),
                 **store_info,
             }
 
@@ -139,7 +146,19 @@ async def start_session(user_id: str, phone_number: str = None, reset_store: boo
     else:
         print(f"Menggunakan SQLite lokal untuk session {whatsapp_session_id}: {store_config.get('store_path')}")
 
-    client = NewAClient(store_config["database_name"], uuid=whatsapp_session_id)
+    history_sync = history_sync_status()
+    print(
+        "WhatsApp history sync "
+        f"mode={history_sync.get('mode')} "
+        f"device_props_applied={history_sync.get('device_props_applied')} "
+        f"process_offline_messages={history_sync.get('process_offline_messages')}"
+    )
+
+    client = NewAClient(
+        store_config["database_name"],
+        props=build_device_props(),
+        uuid=whatsapp_session_id,
+    )
     reset_processed_messages(whatsapp_session_id)
 
     bind_events(client, whatsapp_session_id)
@@ -154,6 +173,7 @@ async def start_session(user_id: str, phone_number: str = None, reset_store: boo
                     "message": "Session already authenticated",
                     "session_user_id": whatsapp_session_id,
                     "connected": True,
+                    "history_sync": history_sync_status(),
                     **store_info,
                     "reset": store_config.get("reset"),
                 }
@@ -165,6 +185,7 @@ async def start_session(user_id: str, phone_number: str = None, reset_store: boo
                 "message": "Pairing code generated",
                 "pairing_code": code,
                 "session_user_id": whatsapp_session_id,
+                "history_sync": history_sync_status(),
                 **store_info,
                 "reset": store_config.get("reset"),
             }
@@ -179,6 +200,7 @@ async def start_session(user_id: str, phone_number: str = None, reset_store: boo
     return {
         "message": f"Session startup initiated for {whatsapp_session_id}",
         "session_user_id": whatsapp_session_id,
+        "history_sync": history_sync_status(),
         **store_info,
     }
 

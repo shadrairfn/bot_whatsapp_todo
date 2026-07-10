@@ -18,6 +18,13 @@ def env_float(name: str, default: float) -> float:
         return default
 
 
+def env_bool(name: str, default: bool) -> bool:
+    raw_value = os.getenv(name)
+    if raw_value is None:
+        return default
+    return raw_value.strip().lower() in {"1", "true", "yes", "on"}
+
+
 class Settings:
     DATABASE_URL: str = os.getenv(
         "DATABASE_URL"
@@ -31,13 +38,28 @@ class Settings:
         "false",
         "no",
     }
-    WHATSAPP_PROCESS_OFFLINE_MESSAGES: bool = os.getenv(
-        "WHATSAPP_PROCESS_OFFLINE_MESSAGES", "false"
-    ).lower() in {
-        "1",
-        "true",
-        "yes",
-    }
+    WHATSAPP_PROCESS_OFFLINE_MESSAGES: bool = env_bool("WHATSAPP_PROCESS_OFFLINE_MESSAGES", False)
+    WHATSAPP_MINIMIZE_HISTORY_SYNC: bool = env_bool("WHATSAPP_MINIMIZE_HISTORY_SYNC", True)
+    WHATSAPP_REQUIRE_FULL_SYNC: bool = env_bool("WHATSAPP_REQUIRE_FULL_SYNC", False)
+    WHATSAPP_HISTORY_FULL_SYNC_DAYS_LIMIT: int = env_int("WHATSAPP_HISTORY_FULL_SYNC_DAYS_LIMIT", 0)
+    WHATSAPP_HISTORY_RECENT_SYNC_DAYS_LIMIT: int = env_int("WHATSAPP_HISTORY_RECENT_SYNC_DAYS_LIMIT", 0)
+    WHATSAPP_HISTORY_FULL_SYNC_SIZE_MB_LIMIT: int = env_int(
+        "WHATSAPP_HISTORY_FULL_SYNC_SIZE_MB_LIMIT",
+        0,
+    )
+    WHATSAPP_HISTORY_STORAGE_QUOTA_MB: int = env_int("WHATSAPP_HISTORY_STORAGE_QUOTA_MB", 0)
+    WHATSAPP_HISTORY_INITIAL_SYNC_MAX_MESSAGES_PER_CHAT: int = env_int(
+        "WHATSAPP_HISTORY_INITIAL_SYNC_MAX_MESSAGES_PER_CHAT",
+        0,
+    )
+    WHATSAPP_HISTORY_THUMBNAIL_SYNC_DAYS_LIMIT: int = env_int(
+        "WHATSAPP_HISTORY_THUMBNAIL_SYNC_DAYS_LIMIT",
+        0,
+    )
+    WHATSAPP_HISTORY_INLINE_INITIAL_PAYLOAD: bool = env_bool(
+        "WHATSAPP_HISTORY_INLINE_INITIAL_PAYLOAD",
+        False,
+    )
     WHATSAPP_CHAT_QUEUE_MAX_SIZE: int = env_int("WHATSAPP_CHAT_QUEUE_MAX_SIZE", 10)
     WHATSAPP_CHAT_RATE_LIMIT_MESSAGES: int = env_int("WHATSAPP_CHAT_RATE_LIMIT_MESSAGES", 6)
     WHATSAPP_CHAT_RATE_LIMIT_WINDOW_SECONDS: float = env_float(
